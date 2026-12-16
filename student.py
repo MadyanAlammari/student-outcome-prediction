@@ -1,172 +1,117 @@
-import pandas as pd
-
-# Load CSV files
-student_info = pd.read_csv("studentInfo.csv")
-student_vle = pd.read_csv("studentVle.csv")
-student_assessment = pd.read_csv("studentAssessment.csv")
-student_registration = pd.read_csv("studentRegistration.csv")
-courses = pd.read_csv("courses.csv")
-assessments = pd.read_csv("assessments.csv")
-vle = pd.read_csv("vle.csv")
-
-# Quick preview of data
-print("📌 studentInfo:")
-print(student_info.head())
-print("___######___")
-print("📌 studentVle:")
-print(student_vle.head())
-print("___######___")
-print("📌 studentAssessment:")
-print(student_assessment.head())
-print("___######___")
-print("📌 studentRegistration:")
-print(student_registration.head())
-print("___######___")
-print("📌 courses:")
-print(courses.head())
-print("___######___")
-print("📌 assessments:")
-print(assessments.head())
-print("___######___")
-print("📌 vle:")
-print(vle.head())
-print("___######___")
-
-# Print shape of each dataset
-print("___Shape___")
-print("studentInfo:", student_info.shape)
-print("studentVle:", student_vle.shape)
-print("studentAssessment:", student_assessment.shape)
-print("studentRegistration:", student_registration.shape)
-print("courses:", courses.shape)
-print("assessments:", assessments.shape)
-print("vle:", vle.shape)
-
-# Check for missing values
-print("___######___")
-print("___Null Values___")
-print(student_info.isnull().sum())
-print(student_vle.isnull().sum())
-print(student_assessment.isnull().sum())
-print(student_registration.isnull().sum())
-
-# =============== Data Cleaning ===============
-student_info['imd_band'] = student_info['imd_band'].fillna("Unknown")
-student_assessment = student_assessment.dropna(subset=['score'])
-student_registration['date_registration'] = student_registration['date_registration'].fillna(0)
-
-student_info['gender'] = student_info['gender'].map({'M': 0, 'F': 1})
-student_info['disability'] = student_info['disability'].map({'N': 0, 'Y': 1})
-student_info = student_info[student_info['final_result'].isin(['Pass', 'Fail'])]
-student_info['final_result'] = student_info['final_result'].map({'Fail': 0, 'Pass': 1})
-
-# One-hot encode categorical columns
-student_info = pd.get_dummies(student_info, columns=['region', 'highest_education', 'imd_band', 'age_band'])
-
-# =============== Feature Engineering ===============
-# Total clicks per student
-total_clicks = student_vle.groupby('id_student')['sum_click'].sum().reset_index()
-total_clicks.columns = ['id_student', 'total_clicks']
-
-# Average score per student
-avg_score = student_assessment.groupby('id_student')['score'].mean().reset_index()
-avg_score.columns = ['id_student', 'avg_score']
-
-# Days active
-days_active = student_vle.groupby('id_student')['date'].nunique().reset_index()
-days_active.columns = ['id_student', 'days_active']
-
-# Withdrawal flag
-student_registration['withdrew'] = student_registration['date_unregistration'].notnull().astype(int)
-withdraw_df = student_registration[['id_student', 'withdrew']].drop_duplicates()
-
-# =============== Merging ===============
-main_df = student_info.copy()
-main_df = main_df.merge(total_clicks, on='id_student', how='left').fillna({'total_clicks': 0})
-main_df = main_df.merge(avg_score, on='id_student', how='left').fillna({'avg_score': 0})
-main_df = main_df.merge(days_active, on='id_student', how='left').fillna({'days_active': 0})
-main_df = main_df.merge(withdraw_df, on='id_student', how='left').fillna({'withdrew': 0})
-
-print("📦 Final Merged DataFrame:")
-print(main_df.head())
-print(main_df.shape)
-print(main_df.isnull().sum())
-
-# =============== Model Preparation ===============
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-
-X = main_df.drop(columns=['id_student', 'code_module', 'code_presentation', 'final_result'])
-y = main_df['final_result']
-
-# Balance the dataset using SMOTE
-from imblearn.over_sampling import SMOTE
-smote = SMOTE(random_state=42)
-X_res, y_res = smote.fit_resample(X, y)
-
-X_train, X_test, y_train, y_test = train_test_split(X_res, y_res, test_size=0.2, stratify=y_res, random_state=42)
-
-# Show the number of training and testing samples
-print("Training data size:", X_train.shape[0])
-print("Testing data size:", X_test.shape[0])
-print("Total data after resampling:", X_res.shape[0])
-
-# =============== Model Training (Original Models) ===============
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
-
-# Logistic Regression
-log_model = LogisticRegression(max_iter=1000)
-log_model.fit(X_train, y_train)
-y_pred_log = log_model.predict(X_test)
-print("🔍 Logistic Regression Accuracy:", accuracy_score(y_test, y_pred_log))
-print(confusion_matrix(y_test, y_pred_log))
-print(classification_report(y_test, y_pred_log, target_names=["Fail", "Pass"]))
-
-# Random Forest
-rf_model = RandomForestClassifier(n_estimators=125, random_state=42)
-rf_model.fit(X_train, y_train)
-y_pred_rf = rf_model.predict(X_test)
-print("🌲 Random Forest Accuracy:", accuracy_score(y_test, y_pred_rf))
-print(confusion_matrix(y_test, y_pred_rf))
-print(classification_report(y_test, y_pred_rf, target_names=["Fail", "Pass"]))
-# =============== GridSearchCV for Best Model ===============
-from sklearn.model_selection import GridSearchCV
-
-param_grid = {
-    'n_estimators': [100, 125, 150],
-    'max_depth': [None, 10, 20],
-    'min_samples_split': [2, 5],
-}
-grid = GridSearchCV(RandomForestClassifier(random_state=42), param_grid, cv=3, scoring='accuracy', n_jobs=-1)
-grid.fit(X_train, y_train)
-
-print("✅ Best Model from GridSearchCV:", grid.best_estimator_)
-best_model = grid.best_estimator_
-y_pred_best = best_model.predict(X_test)
-print("🔥 Best Model Accuracy:", accuracy_score(y_test, y_pred_best))
-print(classification_report(y_test, y_pred_best, target_names=["Fail", "Pass"]))
-
-# =============== LazyPredict Evaluation ===============
-# from lazypredict.Supervised import LazyClassifier
-# lazy = LazyClassifier(verbose=0, ignore_warnings=True)
-# models, predictions = lazy.fit(X_train, X_test, y_train, y_test)
-# print("📊 LazyPredict Summary:")
-# print(models)
-
-# =============== Save for Streamlit ===============
+"""Course-level OULAD training with student-disjoint evaluation and fold-local SMOTE."""
+import argparse
+import inspect
+import json
+from pathlib import Path
 import joblib
-joblib.dump(best_model, "student_model.pkl")
-joblib.dump(list(X.columns), "model_features.pkl")
+import pandas as pd
+from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report
+from sklearn.model_selection import GroupShuffleSplit, GridSearchCV, StratifiedGroupKFold
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-# =============== Prepare Power BI ===============
-main_df['gender'] = main_df['gender'].map({0: 'Male', 1: 'Female'})
-main_df['disability'] = main_df['disability'].map({0: 'No', 1: 'Yes'})
-main_df['withdrew'] = main_df['withdrew'].map({0: 'No', 1: 'Yes'})
+ROOT = Path(__file__).resolve().parent
+KEYS = ['id_student', 'code_module', 'code_presentation']
+NUMERIC = ['total_clicks', 'avg_score', 'days_active', 'withdrew', 'studied_credits', 'num_of_prev_attempts']
+CATEGORICAL = ['gender', 'disability', 'region', 'highest_education', 'imd_band', 'age_band']
+FEATURES = NUMERIC + CATEGORICAL
+FILES = ['studentInfo.csv', 'studentVle.csv', 'studentAssessment.csv', 'studentRegistration.csv', 'assessments.csv']
 
-imd_columns = [col for col in main_df.columns if col.startswith('imd_band_')]
-main_df['imd_band'] = main_df[imd_columns].idxmax(axis=1).str.replace('imd_band_', '')
-main_df.drop(columns=imd_columns, inplace=True)
+def build_features(data_dir, cutoff_day=60):
+    """One row per enrollment, using observations available by the specified course day."""
+    data_dir = Path(data_dir)
+    missing = [name for name in FILES if not (data_dir / name).is_file()]
+    if missing:
+        raise FileNotFoundError('Missing OULAD CSV files in ' + str(data_dir) + ': ' + ', '.join(missing))
+    info = pd.read_csv(data_dir / 'studentInfo.csv')
+    info = info[info.final_result.isin(['Pass', 'Fail'])].copy()
+    if info.duplicated(KEYS).any():
+        raise ValueError('Duplicate student/course/presentation keys in studentInfo.csv')
+    info['final_result'] = info.final_result.map({'Fail': 0, 'Pass': 1})
+    registration = pd.read_csv(data_dir / 'studentRegistration.csv')
+    if registration.duplicated(KEYS).any():
+        raise ValueError('Duplicate enrollment keys in studentRegistration.csv')
+    registration['withdrew'] = (registration.date_unregistration.notna() & (registration.date_unregistration <= cutoff_day)).astype(int)
+    info = info.merge(registration[KEYS + ['withdrew', 'date_registration']], on=KEYS, how='left', validate='one_to_one')
+    info = info[info.date_registration.isna() | (info.date_registration <= cutoff_day)].copy()
+    clicks, active_days = {}, {}
+    for chunk in pd.read_csv(data_dir / 'studentVle.csv', chunksize=250_000, usecols=KEYS + ['date', 'sum_click']):
+        chunk = chunk[chunk.date.between(0, cutoff_day)]
+        for key, value in chunk.groupby(KEYS).sum_click.sum().items():
+            clicks[key] = clicks.get(key, 0) + value
+        for row in chunk[KEYS + ['date']].drop_duplicates().itertuples(index=False, name=None):
+            active_days.setdefault(row[:3], set()).add(row[3])
+    info['total_clicks'] = [clicks.get(tuple(row), 0) for row in info[KEYS].itertuples(index=False, name=None)]
+    info['days_active'] = [len(active_days.get(tuple(row), set())) for row in info[KEYS].itertuples(index=False, name=None)]
+    assessments = pd.read_csv(data_dir / 'assessments.csv')
+    scores = pd.read_csv(data_dir / 'studentAssessment.csv')
+    scores = scores[scores.date_submitted.le(cutoff_day) & scores.score.notna()]
+    scores = scores.merge(assessments[['id_assessment', 'code_module', 'code_presentation']], on='id_assessment', how='left', validate='many_to_one')
+    averages = scores.groupby(KEYS, as_index=False).score.mean().rename(columns={'score': 'avg_score'})
+    info = info.merge(averages, on=KEYS, how='left', validate='one_to_one')
+    info[['total_clicks', 'days_active', 'withdrew']] = info[['total_clicks', 'days_active', 'withdrew']].fillna(0)
+    info[CATEGORICAL] = info[CATEGORICAL].fillna('Unknown').astype(str)
+    return info[KEYS + FEATURES + ['final_result']].reset_index(drop=True)
 
-main_df.to_csv("main_df_final_powerbi.csv", index=False)
+def build_pipeline(model):
+    numeric = Pipeline([('impute', SimpleImputer(strategy='median', keep_empty_features=True)), ('scale', StandardScaler())])
+    preprocessor = ColumnTransformer([('numeric', numeric, NUMERIC), ('categories', OneHotEncoder(handle_unknown='ignore', sparse_output=False), CATEGORICAL)])
+    return Pipeline([('prepare', preprocessor), ('balance', SMOTE(random_state=42, k_neighbors=3)), ('model', model)])
+
+def train(data, output_dir, cutoff_day=60, quick=False):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if data.final_result.nunique() != 2:
+        raise ValueError('Training requires both Pass and Fail examples')
+    train_idx, test_idx = next(GroupShuffleSplit(n_splits=1, test_size=.2, random_state=42).split(data[FEATURES], data.final_result, groups=data.id_student))
+    training, test = data.iloc[train_idx], data.iloc[test_idx]
+    if training.final_result.nunique() != 2 or test.final_result.nunique() != 2:
+        raise ValueError('Group split lacks a class; supply a larger representative dataset')
+    cv = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=42)
+    metrics = {'evaluation': 'Student-disjoint holdout; preprocessing and SMOTE inside training folds', 'cutoff_day': cutoff_day, 'train_rows': len(training), 'test_rows': len(test), 'overlapping_students': len(set(training.id_student) & set(test.id_student)), 'models': {}}
+    lr_parameter = 'model__alpha' if 'alpha' in inspect.signature(LogisticRegression).parameters else 'model__C'
+    models = {
+        'logistic_regression': (LogisticRegression(max_iter=2000, random_state=42), {lr_parameter: [1.] if quick else [.1, 1, 10]}),
+        'random_forest': (RandomForestClassifier(random_state=42, n_jobs=1), {'model__n_estimators': [20] if quick else [100, 150], 'model__max_depth': [8] if quick else [10, None]}),
+    }
+    best_model, best_cv, chosen = None, -1., None
+    for name, (model, params) in models.items():
+        search = GridSearchCV(build_pipeline(model), params, cv=cv, scoring='balanced_accuracy', n_jobs=1, error_score='raise')
+        search.fit(training[FEATURES], training.final_result, groups=training.id_student)
+        metrics['models'][name] = {'cv_balanced_accuracy': float(search.best_score_), 'parameters': search.best_params_}
+        if search.best_score_ > best_cv:
+            best_model, best_cv, chosen = search.best_estimator_, search.best_score_, name
+    # Select with training CV, then evaluate the selected pipeline once on the untouched holdout.
+    prediction = best_model.predict(test[FEATURES])
+    metrics['selected_model'] = chosen
+    metrics['holdout'] = {'accuracy': float(accuracy_score(test.final_result, prediction)), 'balanced_accuracy': float(balanced_accuracy_score(test.final_result, prediction)), 'classification_report': classification_report(test.final_result, prediction, labels=[0, 1], target_names=['Fail', 'Pass'], output_dict=True, zero_division=0)}
+    joblib.dump(best_model, output_dir / 'student_model.pkl')
+    joblib.dump(FEATURES, output_dir / 'model_features.pkl')
+    data[KEYS + FEATURES].to_csv(output_dir / 'main_df_model_input.csv', index=False)
+    data.to_csv(output_dir / 'main_df_final_powerbi.csv', index=False)
+    metrics['dataset_note'] = 'Metrics describe only the supplied dataset; synthetic smoke tests are not OULAD benchmark results.'
+    (output_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2), encoding='utf-8')
+    return metrics
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data-dir', type=Path, default=ROOT / 'data')
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'artifacts')
+    parser.add_argument('--cutoff-day', type=int, default=60)
+    parser.add_argument('--quick', action='store_true', help='Small grid for smoke tests, not a benchmark')
+    args = parser.parse_args()
+    if args.cutoff_day < 0:
+        parser.error('--cutoff-day must be nonnegative')
+    try:
+        data = build_features(args.data_dir, args.cutoff_day)
+        print(json.dumps(train(data, args.output_dir, args.cutoff_day, args.quick), indent=2))
+    except (FileNotFoundError, ValueError) as error:
+        parser.exit(1, str(error) + '\n')
+
+if __name__ == '__main__':
+    main()

@@ -1,163 +1,55 @@
-# 🎓 Student Outcome Prediction — ML Classification Model & Power BI Dashboard
+# Student Outcome Prediction
 
-A machine learning project that predicts whether a university student will **Pass** or **Fail** based on behavioral, demographic, and assessment data from the **Open University Learning Analytics Dataset (OULAD)**.
+A course-level Pass / Fail research project using the Open University Learning Analytics Dataset (OULAD), Python, scikit-learn, Power BI and Streamlit.
 
-Built with Python, Scikit-learn, and deployed as an interactive **Streamlit web application**.
+## What the project solves
+Combine enrollment, assessment and activity records into a reviewable student-outcome workflow. Features are calculated per student, module and presentation, using only information available by a configurable course day (default: day 60).
 
----
+## Evaluation status
+The earlier README reported 82% / 85% accuracy. Those figures were produced by an evaluation that applied SMOTE before splitting the dataset and are **retired**. The corrected pipeline has synthetic integration tests, but a full OULAD benchmark has not yet been rerun. No replacement accuracy is claimed.
 
-## 📊 Results
+The corrected evaluation:
+- Keeps the same student out of both training and holdout groups.
+- Groups cross-validation by student as well.
+- Fits preprocessing and SMOTE inside each training fold.
+- Chooses the model using training cross-validation before evaluating the selected model once on the untouched holdout.
+- Writes accuracy, balanced accuracy, per-class precision/recall/F1 and split metadata to `artifacts/metrics.json`.
 
-| Model | Accuracy |
-|-------|----------|
-| Logistic Regression | 82% |
-| Random Forest (GridSearchCV) | **85%** ✅ |
+## Dataset and scope
+Download [OULAD from the official UCI dataset page](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset), follow its license, and extract the CSV files into `data/`.
+OULAD contains seven CSV tables, more than 32K student-enrollment records and more than 10M activity records. These are source-dataset sizes, **not the count of retained training examples**.
 
----
+The training pipeline consumes `studentInfo.csv`, `studentVle.csv`, `studentAssessment.csv`, `studentRegistration.csv` and `assessments.csv`. `courses.csv` and `vle.csv` are available in OULAD but are not required by this implementation.
+Only Pass / Fail labels are retained; Distinction and Withdrawn are excluded. The population and cutoff should be reviewed before any real-world use. Aggregations retain module and presentation keys. Future scores, activity and withdrawal dates after the cutoff are excluded.
 
-## 📸 Power BI Dashboard
+## Run
+Use Python 3.12 and a virtual environment from this repository directory:
 
-An interactive Power BI dashboard built on the cleaned student data, visualizing:
-- Student outcome distribution (Pass / Fail)
-- Performance trends by demographics and region
-- Assessment scores and activity patterns
-
-📊 [View Dashboard File](Student.pbix)
-
----
-
-## 🗂️ Dataset
-
-This project uses the **OULAD** dataset — a real-world open education dataset from the UK Open University.
-
-📥 **Download the dataset here:**  
-[Open University Learning Analytics Dataset (OULAD) — Google Drive](https://share.google/xWOBKfXZOkKIAWv8q)
-
-Place all CSV files in the **root project folder** before running.
-
-| File | Description |
-|------|-------------|
-| `studentInfo.csv` | Demographics & final outcomes |
-| `studentVle.csv` | Student activity logs (10M+ rows) |
-| `studentAssessment.csv` | Assessment scores |
-| `studentRegistration.csv` | Registration & withdrawal info |
-| `courses.csv` | Course-level info |
-| `assessments.csv` | Assessment metadata |
-| `vle.csv` | Virtual learning environment tools |
-
----
-
-## ⚙️ Project Pipeline
-
-### 1. Data Loading & Exploration
-- Loaded 7 CSV files using Pandas
-- Explored shapes, data types, and null values
-
-### 2. Data Cleaning
-- Filled missing `imd_band` values with `"Unknown"`
-- Dropped rows with missing assessment scores
-- Encoded `gender` and `disability` as binary (0/1)
-- Filtered to binary classification: **Pass / Fail** (excluded Withdrawn)
-- One-hot encoded: `region`, `highest_education`, `imd_band`, `age_band`
-
-### 3. Feature Engineering
-- **Total Clicks** — sum of VLE interactions per student
-- **Average Score** — mean assessment score per student
-- **Days Active** — number of unique active days in VLE
-- **Withdrawal Flag** — whether student unregistered
-
-### 4. Model Training
-- Applied **SMOTE** to handle class imbalance
-- 80/20 stratified train-test split
-- Trained: Logistic Regression & Random Forest
-- Optimized Random Forest via **GridSearchCV** (n_estimators, max_depth, min_samples_split)
-
-### 5. Deployment
-- Saved best model using `joblib`
-- Built interactive **Streamlit app** for real-time prediction
-
----
-
-## 🚀 How to Run
-
-### Step 1 — Install dependencies
 ```bash
+python -m venv .venv
+# Activate the environment for your operating system.
 pip install -r requirements.txt
-```
-
-### Step 2 — Run the ML pipeline
-```bash
-python student.py
-```
-This will train the model and generate:
-- `student_model.pkl`
-- `model_features.pkl`
-- `main_df_final_powerbi.csv`
-
-### Step 3 — Launch the Streamlit app
-```bash
+python student.py --data-dir data --cutoff-day 60
 streamlit run app.py
 ```
 
----
+Training writes the **complete fitted preprocessing/model pipeline**, feature names, a matching numeric/categorical model-input CSV, a Power BI export and metrics into `artifacts/`. Raw datasets and generated models are excluded from version control. Treat downloaded pickle/joblib models as executable files; use the artifacts you generate yourself.
 
-## 🖥️ Streamlit App Features
+The app supports lookup by student **and course presentation**, or manual entry of every model feature. Missing artifacts produce setup instructions instead of a traceback. Model probabilities are not calibrated confidence guarantees.
 
-**🔍 Lookup by Student ID**
-- Enter any student ID from the dataset
-- View all student features
-- Get instant Pass/Fail prediction with confidence score
+## Power BI
+The original [Student.pbix](Student.pbix) remains an academic visualization artifact. Refresh it deliberately against `artifacts/main_df_final_powerbi.csv`; the previous report is not evidence of the new model's accuracy.
 
-**✍️ Manual Prediction**
-- Input: Average Score, Total Clicks, Days Active, Withdrawal status, Gender, Disability
-- Instant prediction with confidence score
-
----
-
-## 📦 Tech Stack
-
-| Category | Tools |
-|----------|-------|
-| Language | Python 3 |
-| Data Processing | Pandas, NumPy |
-| Machine Learning | Scikit-learn, imbalanced-learn (SMOTE) |
-| Visualization | Power BI |
-| Deployment | Streamlit, Joblib |
-| Environment | Google Colab / VS Code |
-
----
-
-## 📁 Project Structure
-
+## Verification
+```bash
+pip install pytest
+python -m pytest tests -q
 ```
-student-outcome-prediction/
-│
-├── student.py                  # ML pipeline (cleaning, training, saving model)
-├── app.py                      # Streamlit web application
-├── Student.pbix                # Power BI dashboard
-├── requirements.txt            # Python dependencies
-├── README.md                   # Project documentation
-│
-├── student_model.pkl           # Saved best model (generated after running student.py)
-├── model_features.pkl          # Feature list (generated after running student.py)
-├── main_df_final_powerbi.csv   # Cleaned data for Power BI (generated after running student.py)
-│
-└── data/                       # Place OULAD CSV files here
-    ├── studentInfo.csv
-    ├── studentVle.csv
-    ├── studentAssessment.csv
-    ├── studentRegistration.csv
-    ├── courses.csv
-    ├── assessments.csv
-    └── vle.csv
-```
+Tests cover course-isolated aggregations, exclusion of future observations, disjoint student splits and generation of usable inference artifacts. Synthetic test scores are not OULAD results.
 
----
+## Limitations and next validation
+No production deployment or causal impact is claimed. Before using predictions, rerun the full dataset, examine class-level errors, assess calibration and subgroup performance, and consider a temporal holdout. SMOTE on encoded categories is a baseline rather than a claim of optimal feature sampling.
 
-## 👤 Author
-
-**Madyan Alammari**  
-Computer Science — King Abdulaziz University  
-📧 Madyan3172001@gmail.com  
-🔗 [LinkedIn](https://www.linkedin.com/in/madyan-alammari-73852a170)  
-🐙 [GitHub](https://github.com/MadyanAlammari)
+## Author
+Madyan Alammari · Computer Science, King Abdulaziz University
+[LinkedIn](https://www.linkedin.com/in/madyan-alammari/) · [Portfolio](https://madyanalammari.github.io/)
