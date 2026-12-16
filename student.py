@@ -28,19 +28,21 @@ def build_features(data_dir, cutoff_day=60):
     missing = [name for name in FILES if not (data_dir / name).is_file()]
     if missing:
         raise FileNotFoundError('Missing OULAD CSV files in ' + str(data_dir) + ': ' + ', '.join(missing))
-    info = pd.read_csv(data_dir / 'studentInfo.csv')
+    info = pd.read_csv(data_dir / 'studentInfo.csv', na_values=['?'])
     info = info[info.final_result.isin(['Pass', 'Fail'])].copy()
     if info.duplicated(KEYS).any():
         raise ValueError('Duplicate student/course/presentation keys in studentInfo.csv')
     info['final_result'] = info.final_result.map({'Fail': 0, 'Pass': 1})
-    registration = pd.read_csv(data_dir / 'studentRegistration.csv')
+    registration = pd.read_csv(data_dir / 'studentRegistration.csv', na_values=['?'])
+    for column in ['date_registration', 'date_unregistration']:
+        registration[column] = pd.to_numeric(registration[column], errors='coerce')
     if registration.duplicated(KEYS).any():
         raise ValueError('Duplicate enrollment keys in studentRegistration.csv')
     registration['withdrew'] = (registration.date_unregistration.notna() & (registration.date_unregistration <= cutoff_day)).astype(int)
     info = info.merge(registration[KEYS + ['withdrew', 'date_registration']], on=KEYS, how='left', validate='one_to_one')
     info = info[info.date_registration.isna() | (info.date_registration <= cutoff_day)].copy()
     clicks, active_days = {}, {}
-    for chunk in pd.read_csv(data_dir / 'studentVle.csv', chunksize=250_000, usecols=KEYS + ['date', 'sum_click']):
+    for chunk in pd.read_csv(data_dir / 'studentVle.csv', chunksize=250_000, na_values=['?'], usecols=KEYS + ['date', 'sum_click']):
         chunk = chunk[chunk.date.between(0, cutoff_day)]
         for key, value in chunk.groupby(KEYS).sum_click.sum().items():
             clicks[key] = clicks.get(key, 0) + value
@@ -48,8 +50,10 @@ def build_features(data_dir, cutoff_day=60):
             active_days.setdefault(row[:3], set()).add(row[3])
     info['total_clicks'] = [clicks.get(tuple(row), 0) for row in info[KEYS].itertuples(index=False, name=None)]
     info['days_active'] = [len(active_days.get(tuple(row), set())) for row in info[KEYS].itertuples(index=False, name=None)]
-    assessments = pd.read_csv(data_dir / 'assessments.csv')
-    scores = pd.read_csv(data_dir / 'studentAssessment.csv')
+    assessments = pd.read_csv(data_dir / 'assessments.csv', na_values=['?'])
+    scores = pd.read_csv(data_dir / 'studentAssessment.csv', na_values=['?'])
+    for column in ['date_submitted', 'score']:
+        scores[column] = pd.to_numeric(scores[column], errors='coerce')
     scores = scores[scores.date_submitted.le(cutoff_day) & scores.score.notna()]
     scores = scores.merge(assessments[['id_assessment', 'code_module', 'code_presentation']], on='id_assessment', how='left', validate='many_to_one')
     averages = scores.groupby(KEYS, as_index=False).score.mean().rename(columns={'score': 'avg_score'})

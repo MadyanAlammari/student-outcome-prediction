@@ -10,7 +10,7 @@ def test_enrollment_keys_cutoff_and_no_future_information(tmp_path):
     base = dict(gender='M', disability='N', region='Test', highest_education='HE', imd_band='10-20%', age_band='0-35', studied_credits=60, num_of_prev_attempts=0, final_result='Pass')
     keys = [dict(id_student=1, code_module='AAA', code_presentation='2020J'), dict(id_student=1, code_module='BBB', code_presentation='2020J')]
     pd.DataFrame([{**base, **k} for k in keys]).to_csv(tmp_path/'studentInfo.csv', index=False)
-    pd.DataFrame([{**k, 'date_registration':0, 'date_unregistration':90} for k in keys]).to_csv(tmp_path/'studentRegistration.csv', index=False)
+    pd.DataFrame([{**k, 'date_registration':'?', 'date_unregistration':90} for k in keys]).to_csv(tmp_path/'studentRegistration.csv', index=False)
     pd.DataFrame([{**keys[0], 'date':10, 'sum_click':3}, {**keys[1], 'date':10, 'sum_click':9}, {**keys[0], 'date':90, 'sum_click':999}]).to_csv(tmp_path/'studentVle.csv', index=False)
     pd.DataFrame([dict(id_assessment=1, code_module='AAA', code_presentation='2020J'), dict(id_assessment=2, code_module='BBB', code_presentation='2020J')]).to_csv(tmp_path/'assessments.csv', index=False)
     pd.DataFrame([dict(id_student=1,id_assessment=1,date_submitted=10,score=40),dict(id_student=1,id_assessment=2,date_submitted=10,score=80),dict(id_student=1,id_assessment=1,date_submitted=90,score=100)]).to_csv(tmp_path/'studentAssessment.csv', index=False)
