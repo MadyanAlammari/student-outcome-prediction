@@ -1,0 +1,300 @@
+{
+  "cutoff_day": 180,
+  "model_name": "catboost_depth6",
+  "numeric": [
+    "studied_credits",
+    "num_of_prev_attempts",
+    "registration_day",
+    "total_clicks",
+    "days_active",
+    "active_weeks",
+    "days_since_last_activity",
+    "clicks_last_7",
+    "clicks_last_14",
+    "clicks_last_28",
+    "activity_recent_fraction",
+    "clicks_per_active_day",
+    "assessment_count",
+    "assessment_due_count",
+    "submission_fraction",
+    "avg_score",
+    "weighted_score",
+    "last_score",
+    "score_std",
+    "score_trend",
+    "assessment_fail_count",
+    "mean_lateness",
+    "has_assessment"
+  ],
+  "categorical": [
+    "code_module",
+    "presentation_season",
+    "highest_education",
+    "imd_band",
+    "age_band",
+    "region"
+  ],
+  "holdout": {
+    "accuracy": 0.8778724502969274,
+    "balanced_accuracy": 0.8516892221654427,
+    "macro_f1": 0.8634165860890217,
+    "confusion_matrix": [
+      [
+        1070,
+        350
+      ],
+      [
+        123,
+        2330
+      ]
+    ],
+    "classification_report": {
+      "Fail": {
+        "precision": 0.8968985750209556,
+        "recall": 0.7535211267605634,
+        "f1-score": 0.8189820130118638,
+        "support": 1420.0
+      },
+      "Pass": {
+        "precision": 0.8694029850746269,
+        "recall": 0.9498573175703221,
+        "f1-score": 0.9078511591661796,
+        "support": 2453.0
+      },
+      "accuracy": 0.8778724502969274,
+      "macro avg": {
+        "precision": 0.8831507800477912,
+        "recall": 0.8516892221654427,
+        "f1-score": 0.8634165860890217,
+        "support": 3873.0
+      },
+      "weighted avg": {
+        "precision": 0.8794839914582537,
+        "recall": 0.8778724502969274,
+        "f1-score": 0.8752681001578843,
+        "support": 3873.0
+      }
+    }
+  },
+  "test_rows": 3873,
+  "cv": {
+    "train_accuracy_mean": 0.8957703854828957,
+    "train_accuracy_std": 0.0026751331498337414,
+    "validation_accuracy_mean": 0.8756199935712121,
+    "validation_accuracy_std": 0.0029548800707325643,
+    "validation_balanced_accuracy_mean": 0.8486506469442734,
+    "validation_balanced_accuracy_std": 0.0038899224625717314,
+    "validation_macro_f1_mean": 0.8602369067329668,
+    "validation_macro_f1_std": 0.003243362693058837,
+    "train_validation_gap": 0.02015039191168355,
+    "validation_accuracy_lower_95": 0.8730299269914333
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "train_rows": 12427,
+      "validation_rows": 3106,
+      "overlapping_students": 0,
+      "train_accuracy": 0.893296853625171,
+      "validation_accuracy": 0.8770122343850612,
+      "validation_balanced_accuracy": 0.8463541421279938,
+      "validation_macro_f1": 0.8604510572153347,
+      "iterations": 341
+    },
+    {
+      "fold": 2,
+      "train_rows": 12426,
+      "validation_rows": 3107,
+      "overlapping_students": 0,
+      "train_accuracy": 0.8975535168195719,
+      "validation_accuracy": 0.8751206952043772,
+      "validation_balanced_accuracy": 0.8528151094366284,
+      "validation_macro_f1": 0.8612928553939392,
+      "iterations": 451
+    },
+    {
+      "fold": 3,
+      "train_rows": 12426,
+      "validation_rows": 3107,
+      "overlapping_students": 0,
+      "train_accuracy": 0.8987606631257041,
+      "validation_accuracy": 0.8715803025426456,
+      "validation_balanced_accuracy": 0.8440975232739444,
+      "validation_macro_f1": 0.8556553733658965,
+      "iterations": 475
+    },
+    {
+      "fold": 4,
+      "train_rows": 12426,
+      "validation_rows": 3107,
+      "overlapping_students": 0,
+      "train_accuracy": 0.8965877997746661,
+      "validation_accuracy": 0.874798841326038,
+      "validation_balanced_accuracy": 0.8473881088816223,
+      "validation_macro_f1": 0.8592052950662332,
+      "iterations": 423
+    },
+    {
+      "fold": 5,
+      "train_rows": 12427,
+      "validation_rows": 3106,
+      "overlapping_students": 0,
+      "train_accuracy": 0.8926530940693651,
+      "validation_accuracy": 0.8795878943979395,
+      "validation_balanced_accuracy": 0.8525983510011779,
+      "validation_macro_f1": 0.8645799526234308,
+      "iterations": 348
+    }
+  ],
+  "options": {
+    "code_module": [
+      "AAA",
+      "BBB",
+      "CCC",
+      "DDD",
+      "EEE",
+      "FFF",
+      "GGG"
+    ],
+    "presentation_season": [
+      "B",
+      "J"
+    ],
+    "highest_education": [
+      "A Level or Equivalent",
+      "HE Qualification",
+      "Lower Than A Level",
+      "No Formal quals",
+      "Post Graduate Qualification"
+    ],
+    "imd_band": [
+      "0-10%",
+      "10-20",
+      "20-30%",
+      "30-40%",
+      "40-50%",
+      "50-60%",
+      "60-70%",
+      "70-80%",
+      "80-90%",
+      "90-100%",
+      "Unknown"
+    ],
+    "age_band": [
+      "0-35",
+      "35-55",
+      "55<="
+    ],
+    "region": [
+      "East Anglian Region",
+      "East Midlands Region",
+      "Ireland",
+      "London Region",
+      "North Region",
+      "North Western Region",
+      "Scotland",
+      "South East Region",
+      "South Region",
+      "South West Region",
+      "Wales",
+      "West Midlands Region",
+      "Yorkshire Region"
+    ]
+  },
+  "kind": "catboost",
+  "presets": {
+    "Stronger recent progress": {
+      "studied_credits": 60.0,
+      "num_of_prev_attempts": 0.0,
+      "registration_day": -53.0,
+      "total_clicks": 946.0,
+      "days_active": 58.0,
+      "active_weeks": 22.0,
+      "days_since_last_activity": 2.0,
+      "clicks_last_7": 7.0,
+      "clicks_last_14": 30.0,
+      "clicks_last_28": 102.0,
+      "activity_recent_fraction": 0.112890625,
+      "clicks_per_active_day": 17.08695652173913,
+      "assessment_count": 6.0,
+      "assessment_due_count": 5.0,
+      "submission_fraction": 1.0,
+      "avg_score": 78.66666666666667,
+      "weighted_score": 74.33333333333333,
+      "last_score": 77.0,
+      "score_std": 11.099549540409285,
+      "score_trend": -2.0,
+      "assessment_fail_count": 0.0,
+      "mean_lateness": 0.6666666666666666,
+      "has_assessment": 1.0,
+      "code_module": "BBB",
+      "presentation_season": "J",
+      "highest_education": "A Level or Equivalent",
+      "imd_band": "30-40%",
+      "age_band": "0-35",
+      "region": "Scotland"
+    },
+    "Lower recent progress": {
+      "studied_credits": 60.0,
+      "num_of_prev_attempts": 0.0,
+      "registration_day": -51.0,
+      "total_clicks": 270.0,
+      "days_active": 19.0,
+      "active_weeks": 10.0,
+      "days_since_last_activity": 51.0,
+      "clicks_last_7": 0.0,
+      "clicks_last_14": 0.0,
+      "clicks_last_28": 0.0,
+      "activity_recent_fraction": 0.0,
+      "clicks_per_active_day": 13.849624060150376,
+      "assessment_count": 3.0,
+      "assessment_due_count": 5.0,
+      "submission_fraction": 0.5555555555555556,
+      "avg_score": 62.0,
+      "weighted_score": 55.32051282051282,
+      "last_score": 56.0,
+      "score_std": 9.544630561610056,
+      "score_trend": 0.0,
+      "assessment_fail_count": 0.0,
+      "mean_lateness": 0.16666666666666666,
+      "has_assessment": 1.0,
+      "code_module": "BBB",
+      "presentation_season": "J",
+      "highest_education": "Lower Than A Level",
+      "imd_band": "10-20",
+      "age_band": "0-35",
+      "region": "Scotland"
+    },
+    "Mixed progress": {
+      "studied_credits": 60.0,
+      "num_of_prev_attempts": 0.0,
+      "registration_day": -52.0,
+      "total_clicks": 656.0,
+      "days_active": 43.0,
+      "active_weeks": 19.0,
+      "days_since_last_activity": 6.0,
+      "clicks_last_7": 1.0,
+      "clicks_last_14": 10.0,
+      "clicks_last_28": 53.0,
+      "activity_recent_fraction": 0.07844243792325056,
+      "clicks_per_active_day": 15.875,
+      "assessment_count": 5.0,
+      "assessment_due_count": 5.0,
+      "submission_fraction": 1.0,
+      "avg_score": 74.75,
+      "weighted_score": 69.33333333333333,
+      "last_score": 71.0,
+      "score_std": 10.749207158923609,
+      "score_trend": 0.0,
+      "assessment_fail_count": 0.0,
+      "mean_lateness": 0.5714285714285714,
+      "has_assessment": 1.0,
+      "code_module": "BBB",
+      "presentation_season": "J",
+      "highest_education": "A Level or Equivalent",
+      "imd_band": "30-40%",
+      "age_band": "0-35",
+      "region": "Scotland"
+    }
+  }
+}

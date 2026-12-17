@@ -1,62 +1,75 @@
 # Student Outcome Prediction
 
-A course-level Pass / Fail research project using the Open University Learning Analytics Dataset (OULAD), Python, scikit-learn, Power BI and Streamlit.
+[**Try the live Streamlit prediction app**](https://madyanalammari.github.io/demos/student-prediction/) · [Evaluation metadata](docs/evaluation.json) · [All 80 fold results](docs/fivefold_results.csv)
 
-## What the project solves
-Combine enrollment, assessment and activity records into a reviewable student-outcome workflow. Features are calculated per student, module and presentation, using only information available by a configurable course day (default: day 60).
+A course-level Pass / Fail research project using OULAD, Python, CatBoost, scikit-learn and Streamlit. The public app runs the exported trained model in your browser using Stlite; no account or dataset download is needed. First launch downloads the Python runtime and may take around a minute. Fictional editable profiles are provided, not individual student records.
 
-## Evaluation status
-The earlier README reported 82% / 85% accuracy. Those figures were produced by an evaluation that applied SMOTE before splitting the dataset and are **retired**. The corrected pipeline was rerun on the full source download on 17 December 2026. With features available through course day 60, Random Forest achieved **72.4% holdout accuracy and 71.6% balanced accuracy** on **3,873 enrollments** from students excluded from training. See [complete evaluation metadata](docs/evaluation.json). The new setup is more restrictive than the previous evaluation; the percentages are not directly comparable.
+## Verified result
+**87.8% accuracy / 85.2% balanced accuracy on 3,873 held-out enrollments at course day 180.** Five-fold grouped validation: **87.6% ± 0.30%** (fold standard deviation). Mean training–validation gap: **2.02%**. Selected model: `catboost_depth6`.
 
-The corrected evaluation:
-- Keeps the same student out of both training and holdout groups.
-- Groups cross-validation by student as well.
-- Fits preprocessing and SMOTE inside each training fold.
-- Chooses the model using training cross-validation before evaluating the selected model once on the untouched holdout.
-- Writes accuracy, balanced accuracy, per-class precision/recall/F1 and split metadata to `artifacts/metrics.json`.
+This is a **day-180 prediction**, later in the course, not an early day-60 prediction. The model estimates Pass versus Fail only; Distinction and Withdrawn are excluded. Model probabilities are not calibrated guarantees.
 
-### Verified full-data run
-- 19,406 eligible Pass / Fail enrollments from 18,431 distinct students after scope/cutoff filtering.
-- 15,533 training and 3,873 holdout enrollments; zero students overlap between them.
-- Model choice used training cross-validation; the untouched holdout evaluated only the selected pipeline.
-- Fail recall: 68.3%; Pass recall: 74.8%; macro F1: 0.710.
-- Source: Kuzilek, Hlosta & Zdrahal (2015), OULAD, UCI dataset 349, CC BY 4.0, DOI: 10.24432/C5KK69.
-- Results apply to this dataset, class selection and day-60 snapshot. This is not prospective production validation or a calibrated risk score.
+## Why the previous result was 72.4%
+The previous 72.4% accuracy / 71.6% balanced accuracy described a simpler day-60 Random Forest baseline; it was a real result, not a target. Its original metadata is preserved in [the baseline report](docs/evaluation_baseline_day60.json). This revision improves course-specific engagement and assessment features, compares regularized models, and explicitly compares prediction timing. Richer day-60 features reach about 78.6% in training cross-validation; the higher headline result uses later observations. These are different forecasting stages and must not be presented as the same task.
 
-## Dataset and scope
-Download [OULAD from the official UCI dataset page](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset), follow its license, and extract the CSV files into `data/`.
-OULAD contains seven CSV tables, more than 32K student-enrollment records and more than 10M activity records. These are source-dataset sizes, **not the count of retained training examples**.
+Earlier 82% / 85% figures from a pipeline that oversampled before splitting remain retired. No synthetic score is reported as a real evaluation result.
 
-The training pipeline consumes `studentInfo.csv`, `studentVle.csv`, `studentAssessment.csv`, `studentRegistration.csv` and `assessments.csv`. `courses.csv` and `vle.csv` are available in OULAD but are not required by this implementation.
-Only Pass / Fail labels are retained; Distinction and Withdrawn are excluded. The population and cutoff should be reviewed before any real-world use. Aggregations retain module and presentation keys. Future scores, activity and withdrawal dates after the cutoff are excluded.
+## Five-fold comparison and selection
+The same 19,406 enrollments from 18,431 students and the same student-disjoint holdout are used at days 60, 120, 180 and 210. `StratifiedGroupKFold(n_splits=5)` validates every training enrollment once and prevents a student appearing on both sides of any fold. Identifiers and final outcomes are not input features.
 
-## Run
-Use Python 3.12 and a virtual environment from this repository directory:
+For CatBoost, early stopping uses another student-disjoint split **inside** each training fold; the outer validation fold never selects the iteration count. Preprocessing for the other models is fitted inside each fold. No SMOTE is used in the revised comparison.
+
+The predeclared selection rule chooses the earliest snapshot with a descriptive stability bound above 85%, balanced accuracy at least 82%, and training–validation gap at most 6 percentage points; it then chooses the best CV model at that snapshot. The stability bound is a heuristic, not an independent-sample confidence interval, because fold training sets overlap. The holdout does not choose the model or cutoff.
+
+| Course day | Model | Mean CV accuracy | Fold SD | Train–validation gap |
+|---|---|---|---|---|
+| 60 | logistic_regression | 77.9% | 0.55% | 0.26% |
+| 60 | random_forest | 77.8% | 0.60% | 4.99% |
+| 60 | catboost_depth4 | 78.3% | 0.54% | 1.40% |
+| 60 | catboost_depth6 | 78.6% | 0.44% | 2.16% |
+| 120 | logistic_regression | 82.8% | 0.62% | 0.11% |
+| 120 | random_forest | 82.7% | 0.89% | 4.09% |
+| 120 | catboost_depth4 | 82.9% | 0.71% | 1.52% |
+| 120 | catboost_depth6 | 82.9% | 0.81% | 2.64% |
+| 180 | logistic_regression | 86.8% | 0.42% | 0.24% |
+| 180 | random_forest | 87.1% | 0.40% | 3.41% |
+| 180 | catboost_depth4 | 87.3% | 0.17% | 1.75% |
+| 180 | catboost_depth6 | 87.6% | 0.30% | 2.02% |
+| 210 | logistic_regression | 87.8% | 0.46% | 0.27% |
+| 210 | random_forest | 88.7% | 0.54% | 2.70% |
+| 210 | catboost_depth4 | 88.5% | 0.38% | 1.26% |
+| 210 | catboost_depth6 | 88.8% | 0.49% | 2.05% |
+
+## Data boundaries
+Download the [official UCI OULAD archive](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset) (Kuzilek, Hlosta & Zdrahal, 2015; CC BY 4.0; DOI 10.24432/C5KK69) and extract CSVs into `data/`. The source has seven tables, 32K+ enrollment records and 10M+ activity records; these are source sizes, not retained training counts.
+
+Features preserve student/module/presentation keys. Activity and submitted continuous-assessment scores are restricted to the snapshot day. **Final exam scores are excluded entirely**, including banked exam rows. Cutoffs precede every course end. Submission date is used as a proxy for score availability; the dataset has no grading-publication timestamp. This is retrospective evaluation, not proof that every score was available live at submission time.
+
+## Run locally
+Python 3.12 is recommended:
 
 ```bash
 python -m venv .venv
-# Activate the environment for your operating system.
+# Activate .venv for your operating system.
 pip install -r requirements.txt
-python student.py --data-dir data --cutoff-day 60
 streamlit run app.py
 ```
 
-Training writes the **complete fitted preprocessing/model pipeline**, feature names, a matching numeric/categorical model-input CSV, a Power BI export and metrics into `artifacts/`. Raw datasets and generated models are excluded from version control. Treat downloaded pickle/joblib models as executable files; use the artifacts you generate yourself.
+The verified portable model ships in `demo/`, so prediction works immediately without retraining or raw student data. To reproduce the full experiment:
 
-The app supports lookup by student **and course presentation**, or manual entry of every model feature. Missing artifacts produce setup instructions instead of a traceback. Model probabilities are not calibrated confidence guarantees.
-
-## Power BI
-The original [Student.pbix](Student.pbix) remains an academic visualization artifact. Refresh it deliberately against `artifacts/main_df_final_powerbi.csv`; the previous report is not evidence of the new model's accuracy.
-
-## Verification
 ```bash
-pip install pytest
+python student.py --data-dir data --days 60 120 180 210
+python prepare_release.py
 python -m pytest tests -q
 ```
-Tests cover course-isolated aggregations, exclusion of future observations, disjoint student splits and generation of usable inference artifacts. Synthetic test scores are not OULAD results.
 
-## Limitations and next validation
-No production deployment or causal impact is claimed. Before using predictions operationally, examine calibration and subgroup performance, and add a temporal or external holdout. SMOTE on encoded categories is a baseline rather than a claim of optimal feature sampling.
+Full training writes native models and snapshots into ignored `artifacts/fivefold/`; the portable standard-library inference bundle is checked against 150 native predictions before export. `python build_browser_app.py` builds the static browser app in `web/`. Serve `web/` over HTTP rather than opening a local file. Browser deployment uses pinned Stlite 1.14.0 from jsDelivr; initial loading needs internet access.
+
+## What remains to validate
+The fixed student-disjoint holdout was already reported in the earlier baseline. Revised selection used training CV only, but it is **not a brand-new external dataset**. An external/temporal evaluation, probability calibration, and subgroup performance checks are still needed before operational use. A small train–validation gap is useful evidence, not proof that all overfitting is impossible. This academic demonstration must not determine student decisions.
+
+## Power BI
+[Student.pbix](Student.pbix) is the original academic visualization artifact. It has not been rebuilt to claim the new model metrics; the versioned evaluation JSON/CSV are the authoritative result.
 
 ## Author
 Madyan Alammari · Computer Science, King Abdulaziz University

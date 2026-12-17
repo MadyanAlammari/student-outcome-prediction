@@ -1,0 +1,62 @@
+{
+  "evaluation": "Student-disjoint holdout; preprocessing and SMOTE inside training folds",
+  "cutoff_day": 60,
+  "train_rows": 15533,
+  "test_rows": 3873,
+  "overlapping_students": 0,
+  "models": {
+    "logistic_regression": {
+      "cv_balanced_accuracy": 0.7018762984660766,
+      "parameters": {
+        "model__alpha": 10
+      }
+    },
+    "random_forest": {
+      "cv_balanced_accuracy": 0.7064560981237683,
+      "parameters": {
+        "model__max_depth": 10,
+        "model__n_estimators": 100
+      }
+    }
+  },
+  "selected_model": "random_forest",
+  "holdout": {
+    "accuracy": 0.7242447714949651,
+    "balanced_accuracy": 0.7155810935732618,
+    "classification_report": {
+      "Fail": {
+        "precision": 0.610831234256927,
+        "recall": 0.6830985915492958,
+        "f1-score": 0.6449468085106383,
+        "support": 1420.0
+      },
+      "Pass": {
+        "precision": 0.8030634573304157,
+        "recall": 0.7480635955972279,
+        "f1-score": 0.7745884339383706,
+        "support": 2453.0
+      },
+      "accuracy": 0.7242447714949651,
+      "macro avg": {
+        "precision": 0.7069473457936714,
+        "recall": 0.7155810935732618,
+        "f1-score": 0.7097676212245045,
+        "support": 3873.0
+      },
+      "weighted avg": {
+        "precision": 0.7325832722634511,
+        "recall": 0.7242447714949651,
+        "f1-score": 0.727056518599517,
+        "support": 3873.0
+      }
+    }
+  },
+  "dataset_note": "Metrics describe only the supplied dataset; synthetic smoke tests are not OULAD benchmark results.",
+  "dataset": "Full OULAD CSV download from UCI repository 349",
+  "source": "https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset",
+  "source_archive_sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+  "validation_date": "2026-12-17",
+  "eligible_enrollments": 19406,
+  "unique_students": 18431,
+  "random_seed": 42
+}

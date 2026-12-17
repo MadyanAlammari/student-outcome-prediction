@@ -1,0 +1,6 @@
+{
+  "checked_rows": 150,
+  "max_probability_difference": 2.220446049250313e-16,
+  "native_model": "catboost_depth6",
+  "data_note": "Public profiles contain aggregate medians/modes only; no student-level records are exported."
+}

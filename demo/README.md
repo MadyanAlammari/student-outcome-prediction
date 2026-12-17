@@ -1,0 +1,2 @@
+# Public inference bundle
+This folder contains the exported, repository-owned model and aggregate-derived fictional profile presets. It does not contain student-level records or identity fields. `export_verification.json` records numerical agreement with the trained native model. Regenerate with `python student.py` after a full training/evaluation run; do not edit model weights to change reported results.
