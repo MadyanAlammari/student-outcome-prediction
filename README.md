@@ -74,3 +74,6 @@ The fixed student-disjoint holdout was already reported in the earlier baseline.
 ## Author
 Madyan Alammari · Computer Science, King Abdulaziz University
 [LinkedIn](https://www.linkedin.com/in/madyan-alammari/) · [Portfolio](https://madyanalammari.github.io/)
+
+### Power BI download
+[Download the original Student Outcome Power BI report (.pbix) from Google Drive](https://drive.google.com/file/d/1SWJsH6ii8xbqhmR_JN6c-PDJAGoUl3Ky/view?usp=drivesdk). Requires Power BI Desktop; this original visualization is separate from the updated day-180 model evaluation.
